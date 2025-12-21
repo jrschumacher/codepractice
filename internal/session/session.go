@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"time"
 
+	"github.com/jrschumacher/codepractice/internal/languages"
+	_ "github.com/jrschumacher/codepractice/internal/languages/drivers" // Register drivers
 	"gopkg.in/yaml.v3"
 )
 
@@ -52,6 +54,12 @@ func New(pattern, difficulty, language, timeLimit string) (*Session, error) {
 
 // Create creates the session directory and placeholder files
 func (s *Session) Create() error {
+	// Get language driver
+	driver := languages.Get(s.Language)
+	if driver == nil {
+		return fmt.Errorf("unsupported language: %s", s.Language)
+	}
+
 	// Create session directory
 	if err := os.MkdirAll(s.Dir, 0755); err != nil {
 		return err
@@ -63,12 +71,12 @@ func (s *Session) Create() error {
 	}
 
 	// Create placeholder files
-	ext := languageExtension(s.Language)
+	ext := driver.Extension()
 
 	placeholders := map[string]string{
-		"problem.md": fmt.Sprintf("# Problem\n\nProblem will be generated here.\n\nPattern: %s\nDifficulty: %s\n", s.Pattern, s.Difficulty),
-		"solution" + ext: solutionStub(s.Language),
-		"solution_test" + ext: testStub(s.Language),
+		"problem.md":          fmt.Sprintf("# Problem\n\nProblem will be generated here.\n\nPattern: %s\nDifficulty: %s\n", s.Pattern, s.Difficulty),
+		"solution" + ext:      driver.SolutionStub(),
+		"solution_test" + ext: driver.TestStub(),
 	}
 
 	for name, content := range placeholders {
@@ -142,100 +150,3 @@ func generateSequence(pattern string) int {
 	return 1
 }
 
-func languageExtension(lang string) string {
-	switch lang {
-	case "go":
-		return ".go"
-	case "python":
-		return ".py"
-	case "javascript":
-		return ".js"
-	case "rust":
-		return ".rs"
-	default:
-		return ".txt"
-	}
-}
-
-func solutionStub(lang string) string {
-	switch lang {
-	case "go":
-		return `package main
-
-// Implement your solution here
-func Solution() {
-	panic("not implemented")
-}
-`
-	case "python":
-		return `def solution():
-    """Implement your solution here"""
-    raise NotImplementedError()
-`
-	case "javascript":
-		return `function solution() {
-  // Implement your solution here
-  throw new Error("not implemented");
-}
-
-module.exports = { solution };
-`
-	case "rust":
-		return `pub fn solution() {
-    // Implement your solution here
-    todo!()
-}
-`
-	default:
-		return "// Implement your solution here\n"
-	}
-}
-
-func testStub(lang string) string {
-	switch lang {
-	case "go":
-		return `package main
-
-import "testing"
-
-func TestSolution(t *testing.T) {
-	// Tests will be generated here
-	t.Skip("No tests generated yet")
-}
-`
-	case "python":
-		return `import unittest
-
-class TestSolution(unittest.TestCase):
-    def test_solution(self):
-        # Tests will be generated here
-        self.skipTest("No tests generated yet")
-
-if __name__ == "__main__":
-    unittest.main()
-`
-	case "javascript":
-		return `const { solution } = require("./solution");
-
-describe("Solution", () => {
-  test.skip("no tests generated yet", () => {
-    // Tests will be generated here
-  });
-});
-`
-	case "rust":
-		return `#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    #[ignore]
-    fn test_solution() {
-        // Tests will be generated here
-    }
-}
-`
-	default:
-		return "// Tests will be generated here\n"
-	}
-}

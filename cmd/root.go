@@ -8,9 +8,9 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/aboldnewlook/codepractice/internal/agent"
-	"github.com/aboldnewlook/codepractice/internal/config"
-	"github.com/aboldnewlook/codepractice/internal/session"
+	"github.com/jrschumacher/codepractice/internal/agent"
+	"github.com/jrschumacher/codepractice/internal/config"
+	"github.com/jrschumacher/codepractice/internal/session"
 	"github.com/spf13/cobra"
 )
 
@@ -187,8 +187,8 @@ func loadProblemDescription(sessionDir string) (string, error) {
 }
 
 func printHelp() {
-	fmt.Println(`
-Available commands:
+	fmt.Println()
+	fmt.Println(`Available commands:
   hint     - Get a progressive hint
   status   - Show current session status
   done     - End session and run tests
@@ -196,6 +196,6 @@ Available commands:
   exit     - Exit the chat interface
   help     - Show this help message
 
-Or just type to chat with the AI assistant.
-`)
+Or just type to chat with the AI assistant.`)
+	fmt.Println()
 }

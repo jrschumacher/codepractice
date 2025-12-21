@@ -1,4 +1,4 @@
-module github.com/aboldnewlook/codepractice
+module github.com/jrschumacher/codepractice
 
 go 1.25.4
 

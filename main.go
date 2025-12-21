@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/aboldnewlook/codepractice/cmd"
+	"github.com/jrschumacher/codepractice/cmd"
 )
 
 func main() {

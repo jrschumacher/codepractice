@@ -3,6 +3,7 @@ package cmd
 import (
 	"fmt"
 
+	"github.com/jrschumacher/codepractice/internal/languages"
 	"github.com/spf13/cobra"
 )
 
@@ -14,13 +15,13 @@ var languagesCmd = &cobra.Command{
 }
 
 func runLanguages(cmd *cobra.Command, args []string) error {
-	fmt.Println("Available languages:\n")
+	fmt.Println("Available languages:")
+	fmt.Println()
 
-	fmt.Println("Core languages (built-in):")
-	fmt.Println("  go          - Go")
-	fmt.Println("  python      - Python")
-	fmt.Println("  javascript  - JavaScript")
-	fmt.Println("  rust        - Rust")
+	fmt.Println("Built-in languages:")
+	for _, driver := range languages.All() {
+		fmt.Printf("  %-12s (%s)\n", driver.Name(), driver.Extension())
+	}
 
 	fmt.Println("\nPlugin languages (~/.codepractice/languages/):")
 	fmt.Println("  (none installed)")

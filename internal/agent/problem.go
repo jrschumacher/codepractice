@@ -68,22 +68,31 @@ The problem should read like a real interview question with no clues about the s
 }
 
 // GenerateTests generates test cases for a problem
-func (a *Agent) GenerateTests(ctx context.Context, problemDescription, language string) (string, error) {
+func (a *Agent) GenerateTests(ctx context.Context, problemDescription, solutionStub, language string) (string, error) {
 	systemPrompt := fmt.Sprintf(`You are a test case generator for %s. Generate comprehensive test cases including:
 - Example cases from the problem
 - Edge cases (empty input, single element, etc.)
 - Boundary cases
 - A few hidden/stress test cases
 
-Output valid %s test code that can be saved directly to a test file.
-
-IMPORTANT: Output ONLY raw code. Do NOT wrap in markdown code fences.`, language, language)
+CRITICAL REQUIREMENTS:
+1. Output ONLY raw code - no markdown fences, no explanations
+2. The code must be complete and compilable
+3. Include ALL necessary imports/packages at the top
+4. The function names in tests MUST match the solution stub provided
+5. For Go: use "package main" and import "testing"
+6. For Python: import unittest and the solution module
+7. For JavaScript: use require() for the solution module
+8. For Rust: use #[cfg(test)] mod tests with use super::*`, language)
 
 	userPrompt := fmt.Sprintf(`Generate test cases for this problem:
 
 %s
 
-Output only the test code, no explanations, no markdown.`, problemDescription)
+The solution has this signature:
+%s
+
+Output only the test code. Must be complete and compilable.`, problemDescription, solutionStub)
 
 	response, err := a.ChatWithSystem(ctx, systemPrompt, userPrompt)
 	if err != nil {
@@ -94,18 +103,59 @@ Output only the test code, no explanations, no markdown.`, problemDescription)
 
 // GenerateSolutionStub generates a solution stub for a problem
 func (a *Agent) GenerateSolutionStub(ctx context.Context, problemDescription, language string) (string, error) {
-	systemPrompt := fmt.Sprintf(`You are a code generator for %s. Generate only a function stub with:
-- Correct function signature
-- TODO comment for implementation
-- Panic or raise NotImplementedError
+	systemPrompt := fmt.Sprintf(`You are a code generator for %s. Generate a complete, compilable solution stub.
 
-IMPORTANT: Output ONLY raw code. Do NOT wrap in markdown code fences.`, language)
+CRITICAL REQUIREMENTS:
+1. Output ONLY raw code - no markdown fences, no explanations
+2. The code must be complete and compilable as-is
+3. Include ALL necessary imports/packages at the top
+4. For Go: use "package main" at the top
+5. For Python: include any needed imports
+6. For JavaScript: include module.exports at the bottom
+7. For Rust: use pub fn for the main function
+
+The stub should have:
+- Correct function signature matching the problem requirements
+- TODO comment for implementation
+- Panic/raise NotImplementedError as placeholder`, language)
 
 	userPrompt := fmt.Sprintf(`Generate a solution stub for this problem:
 
 %s
 
-Output only the code, no markdown.`, problemDescription)
+Output only the complete, compilable code.`, problemDescription)
+
+	response, err := a.ChatWithSystem(ctx, systemPrompt, userPrompt)
+	if err != nil {
+		return "", err
+	}
+	return stripMarkdownFences(response), nil
+}
+
+// FixCode asks AI to fix code based on compiler/test error output
+func (a *Agent) FixCode(ctx context.Context, code, errorOutput, language string) (string, error) {
+	systemPrompt := fmt.Sprintf(`You are a code fixer for %s. You will receive code that has compilation or syntax errors, along with the error output.
+
+Your task:
+1. Analyze the error message
+2. Fix the code to resolve ALL errors
+3. Return ONLY the fixed code, nothing else
+
+CRITICAL RULES:
+- Output ONLY the fixed code, no explanations
+- Do NOT wrap in markdown code fences
+- Do NOT include any text before or after the code
+- Preserve the original logic and intent
+- Fix ALL errors, not just the first one`, language)
+
+	userPrompt := fmt.Sprintf(`Fix this %s code:
+
+%s
+
+Error output:
+%s
+
+Output only the fixed code.`, language, code, errorOutput)
 
 	response, err := a.ChatWithSystem(ctx, systemPrompt, userPrompt)
 	if err != nil {

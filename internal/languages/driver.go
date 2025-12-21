@@ -16,4 +16,7 @@ type Driver interface {
 
 	// TestCommand returns the command to run tests (e.g., "go test ./...")
 	TestCommand() string
+
+	// BuildCommand returns the command to check compilation (e.g., "go build")
+	BuildCommand() string
 }
